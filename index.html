@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>生年月日・誕生日アナライザー</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif; }
+body { background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%); background-color: #fff5f7; color: #333; min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 20px; }
+.container { background: rgba(255,255,255,0.95); max-width: 800px; width: 100%; border-radius: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.08); padding: 40px 30px; text-align: center; }
+h1 { font-size: 2rem; color: #d6336c; margin-bottom: 10px; }
+.subtitle { color: #666; margin-bottom: 30px; font-size: 0.95rem; }
+.input-group { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-bottom: 25px; align-items: center; }
+select { padding: 12px 16px; font-size: 1.1rem; border: 2px solid #f8bbd0; border-radius: 12px; background-color: #fff; color: #333; outline: none; cursor: pointer; transition: border-color 0.3s; }
+select:focus { border-color: #e91e63; }
+.unit { font-size: 1rem; font-weight: bold; color: #555; margin-right: 5px; }
+button { background: linear-gradient(135deg, #ff758c 0%, #ff7eb3 100%); color: white; border: none; padding: 14px 36px; font-size: 1.1rem; font-weight: bold; border-radius: 50px; cursor: pointer; box-shadow: 0 8px 20px rgba(255,117,140,0.4); transition: transform 0.2s, box-shadow 0.2s; }
+button:hover { transform: translateY(-2px); box-shadow: 0 12px 25px rgba(255,117,140,0.5); }
+.result-area { margin-top: 35px; display: none; text-align: left; }
+.result-area.active { display: block; animation: fadeIn 0.6s ease forwards; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+.result-card { background: #fff; border: 1px solid #ffe3ec; border-radius: 16px; padding: 24px; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.03); }
+.card-title { font-size: 1.2rem; font-weight: bold; color: #c2185b; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.highlight { font-size: 1.4rem; font-weight: bold; color: #e91e63; }
+.search-link { display: inline-block; margin-top: 12px; padding: 8px 16px; background-color: #4285f4; color: white; text-decoration: none; border-radius: 20px; font-size: 0.9rem; font-weight: bold; transition: background-color 0.2s; }
+.search-link:hover { background-color: #3367d6; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+.download-section { margin-top: 30px; padding-top: 20px; border-top: 1px dashed #ddd; text-align: center; }
+.btn-download { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); box-shadow: 0 8px 20px rgba(17,153,142,0.3); font-size: 1rem; padding: 12px 28px; }
+.btn-download:hover { box-shadow: 0 12px 25px rgba(17,153,142,0.4); }
+</style>
+</head>
+<body>
+<div class="container">
+<h1>🎂 バースデーメモリー＆占い</h1>
+<p class="subtitle">生年月日を選択して、あなたの誕生花・星座・誕生石・今日の運勢をチェック！</p>
+<div class="input-group">
+<select id="yearSelect"></select><span class="unit">年</span>
+<select id="monthSelect"></select><span class="unit">月</span>
+<select id="daySelect"></select><span class="unit">日</span>
+</div>
+<button onclick="analyzeBirthday()">✨ 診断する</button>
+<div id="resultArea" class="result-area"></div>
+</div>
+<script>
+const yearSelect = document.getElementById('yearSelect');
+const monthSelect = document.getElementById('monthSelect');
+const daySelect = document.getElementById('daySelect');
+for (let y = 1900; y <= 2100; y++) {
+  const opt = document.createElement('option');
+  opt.value = y; opt.textContent = y;
+  if (y === 2000) opt.selected = true;
+  yearSelect.appendChild(opt);
+}
+for (let m = 1; m <= 12; m++) {
+  const opt = document.createElement('option');
+  opt.value = m; opt.textContent = m;
+  monthSelect.appendChild(opt);
+}
+function updateDays() {
+  const year = parseInt(yearSelect.value);
+  const month = parseInt(monthSelect.value);
+  const currentDay = parseInt(daySelect.value) || 1;
+  const lastDay = new Date(year, month, 0).getDate();
+  daySelect.innerHTML = '';
+  for (let d = 1; d <= lastDay; d++) {
+    const opt = document.createElement('option');
+    opt.value = d; opt.textContent = d;
+    if (d === Math.min(currentDay, lastDay)) opt.selected = true;
+    daySelect.appendChild(opt);
+  }
+}
+yearSelect.addEventListener('change', updateDays);
+monthSelect.addEventListener('change', updateDays);
+updateDays();
+const flowers = [
+  { name: "スノードロップ", meaning: "希望・慰め" },
+  { name: "梅", meaning: "高潔・忍耐" },
+  { name: "チューリップ", meaning: "思いやり・博愛" },
+  { name: "桜", meaning: "精神美・優美な女性" },
+  { name: "すずらん", meaning: "再び幸せが訪れる・純粋" },
+  { name: "バラ", meaning: "愛・美" },
+  { name: "ひまわり", meaning: "憧れ・情熱" },
+  { name: "グラジオラス", meaning: "密会・用心" },
+  { name: "ダリア", meaning: "華麗・優雅" },
+  { name: "コスモス", meaning: "調和・謙虚" },
+  { name: "菊", meaning: "高貴・高潔" },
+  { name: "ポインセチア", meaning: "祝福する・聖なる願い" }
+];
+const stones = [
+  "ガーネット（真実・友愛）", "アメジスト（誠実・心の平和）", "アクアマリン（沈着・勇敢）",
+  "ダイヤモンド（純潔・永遠の絆）", "エメラルド（幸運・幸福）", "パール（健康・長寿）",
+  "ルビー（情熱・勇気）", "ペリドット（夫婦の幸福・和合）", "サファイア（慈愛・誠実）",
+  "オパール（希望・純潔）", "トパーズ（友情・希望）", "ターコイズ（成功・繁栄）"
+];
+function getZodiac(month, day) {
+  const zodiacs = [
+    { name: "山羊座 ♑", until: [1, 19] },
+    { name: "水瓶座 ♒", until: [2, 18] },
+    { name: "魚座 ♓", until: [3, 20] },
+    { name: "牡羊座 ♈", until: [4, 19] },
+    { name: "牡牛座 ♉", until: [5, 20] },
+    { name: "双子座 ♊", until: [6, 21] },
+    { name: "蟹座 ♋", until: [7, 22] },
+    { name: "獅子座 ♌", until: [8, 22] },
+    { name: "乙女座 ♍", until: [9, 22] },
+    { name: "天秤座 ♎", until: [10, 23] },
+    { name: "蠍座 ♏", until: [11, 22] },
+    { name: "射手座 ♐", until: [12, 21] },
+    { name: "山羊座 ♑", until: [12, 31] }
+  ];
+  for (let z of zodiacs) {
+    if (month < z.until[0] || (month === z.until[0] && day <= z.until[1])) return z.name;
+  }
+  return "山羊座 ♑";
+}
+const histories = [
+  "1月は新しい年の始まり。多くの歴史的な宣言や新制度の開始が行われてきた月です。",
+  "2月は冬から春への転換期。世界各地で節分やカーニバルなど伝統行事が行われます。",
+  "3月は卒業や別れ、出会いの季節。歴史上も大きな転機を迎えた出来事が多い月です。",
+  "4月は新年度・新学期のスタート。桜の開花とともに新たな挑戦が始まる月です。",
+  "5月は新緑の季節。ゴールデンウィークや五月晴れなど、爽やかな気候に恵まれます。",
+  "6月は梅雨の季節。雨の恵みを受けて紫陽花が美しく咲き誇ります。",
+  "7月は夏本番。七夕や夏祭り、海開きなど活気あふれるイベントが目白押しです。",
+  "8月は真夏の太陽とお盆の時期。花火大会や夏休みの思い出が作られる月です。",
+  "9月は実りの秋の始まり。敬老の日や秋分の日があり、過ごしやすい気候になります。",
+  "10月は芸術・スポーツ・食欲の秋。紅葉が始まり、ハロウィンなどの行事も楽しまれます。",
+  "11月は晩秋。七五三や紅葉の見頃を迎え、冬の足音が近づいてくる月です。",
+  "12月は一年の締めくくり。クリスマスや大晦日など、感謝と祝いのイベントが多い月です。"
+];
+const fortunes = [
+  "大吉 ✨ 今日は素晴らしい出会いや幸運に恵まれる予感！積極的に行動してみましょう。",
+  "中吉 🌟 穏やかで充実した一日になりそうです。身近な人への感謝を伝えると運気アップ！",
+  "小吉 🍀 小さな幸せが見つかる日。お気に入りの音楽や美味しい食事でリフレッシュを。",
+  "吉 🌸 努力が実を結び始める兆し。焦らず一歩ずつ進むのが吉です。",
+  "末吉 🌈 未来への希望が広がる日。新しい趣味や学びを始めるのに最適です。"
+];
+function analyzeBirthday() {
+  const year = parseInt(yearSelect.value);
+  const month = parseInt(monthSelect.value);
+  const day = parseInt(daySelect.value);
+  const birthDate = new Date(year, month - 1, day);
+  const today = new Date();
+  const diffDays = Math.floor(Math.abs(today - birthDate) / (1000 * 60 * 60 * 24));
+  let age = today.getFullYear() - year;
+  const m = today.getMonth() - (month - 1);
+  if (m < 0 || (m === 0 && today.getDate() < day)) age--;
+  const flower = flowers[month - 1];
+  const stone = stones[month - 1];
+  const zodiac = getZodiac(month, day);
+  const history = histories[month - 1];
+  const fortune = fortunes[(month + day) % fortunes.length];
+  const searchUrl = 'https://www.google.com/search?q=' + encodeURIComponent(flower.name + ' 花言葉 意味 育て方');
+  const resultArea = document.getElementById('resultArea');
+  resultArea.classList.add('active');
+  resultArea.innerHTML =
+    '<div class="result-card" style="text-align:center; background: linear-gradient(135deg, #fff0f5, #fff);">' +
+    '<h2 style="color:#d6336c;">' + year + '年' + month + '月' + day + '日生まれのあなたへ</h2>' +
+    '<p style="margin-top:8px; font-size:1.1rem;">生まれてから今日まで <span class="highlight">' + diffDays.toLocaleString() + ' 日</span> （満 ' + age + ' 歳）</p></div>' +
+    '<div class="grid">' +
+    '<div class="result-card"><div class="card-title">🌸 誕生花・花言葉</div>' +
+    '<p><span class="highlight">' + flower.name + '</span></p>' +
+    '<p style="margin-top:6px; color:#555;">花言葉：' + flower.meaning + '</p>' +
+    '<a href="' + searchUrl + '" target="_blank" rel="noopener noreferrer" class="search-link">🔍 Googleで「' + flower.name + '」について調べる</a></div>' +
+    '<div class="result-card"><div class="card-title">✨ 星座・誕生石</div>' +
+    '<p>星座：<span class="highlight">' + zodiac + '</span></p>' +
+    '<p style="margin-top:8px;">誕生石：<strong>' + stone + '</strong></p></div></div>' +
+    '<div class="result-card"><div class="card-title">📜 誕生月にちなんだトピック</div>' +
+    '<p style="line-height:1.6; color:#444;">' + history + '</p></div>' +
+    '<div class="result-card" style="background:#fffbe6; border-color:#ffe58f;">' +
+    '<div class="card-title" style="color:#d48806;">🔮 今日の運勢・幸運メッセージ</div>' +
+    '<p style="line-height:1.6; font-weight:bold;">' + fortune + '</p></div>' +
+    '<div class="download-section">' +
+    '<p style="margin-bottom:12px; color:#666; font-size:0.9rem;">このアプリをHTMLファイルとして保存して、オフラインでも使えます</p>' +
+    '<button class="btn-download" onclick="downloadApp()">📥 ファイルをダウンロード（HTML）</button></div>';
+}
+function downloadApp() {
+  const htmlContent = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+  const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'birthday_analyzer.html';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+</script>
+</body>
+</html>
